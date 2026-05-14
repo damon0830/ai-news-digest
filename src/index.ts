@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { SOURCES } from "./sources.js";
 import { fetchAll } from "./fetcher.js";
 import { parseFeed } from "./parser.js";
+import { summarizeArticles } from "./summarizer.js";
 import { filterRecent, sortByDate } from "./filter.js";
 import { renderMarkdown } from "./renderer.js";
 import type { Article } from "./types.js";
@@ -30,7 +31,10 @@ async function main() {
     articles.push(...parsed);
   }
 
-  const recent = filterRecent(articles, hours);
+  console.log(`\n共解析 ${articles.length} 篇，开始 AI 摘要...\n`);
+  const summarized = await summarizeArticles(articles);
+
+  const recent = filterRecent(summarized, hours);
   const sorted = sortByDate(recent);
 
   console.log(`\n过滤后(${hours}h): ${sorted.length} 篇`);

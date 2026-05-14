@@ -23,12 +23,15 @@ function stripHnrssMeta(text: string): string {
     .trim();
 }
 
+export function cleanDescription(html: string): string {
+  const cleaned = stripHtml(html);
+  return stripHnrssMeta(cleaned);
+}
+
 function truncate(text: string, maxLen = 100): string {
-  const cleaned = stripHtml(text);
-  const meaningful = stripHnrssMeta(cleaned);
-  if (!meaningful) return "";
-  if (meaningful.length <= maxLen) return meaningful;
-  return meaningful.slice(0, maxLen).replace(/\s+\S*$/, "") + "…";
+  if (!text) return "";
+  if (text.length <= maxLen) return text;
+  return text.slice(0, maxLen).replace(/\s+\S*$/, "") + "…";
 }
 
 export async function parseFeed(
@@ -38,14 +41,18 @@ export async function parseFeed(
   const feed = await parser.parseString(xml);
 
   return (feed.items || []).map((item) => {
-    const raw =
-      item.contentSnippet || item.content || item.summary || "";
+    const raw = item.contentSnippet || item.content || item.summary || "";
+    const desc = cleanDescription(raw);
     return {
       title: stripHtml(item.title || "无标题"),
       link: item.link || "",
       pubDate: new Date(item.pubDate || Date.now()),
       source,
-      description: truncate(raw, 100),
+      description: desc,
     };
   });
+}
+
+export function fallbackDescription(desc: string): string {
+  return truncate(desc, 100);
 }
